@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "dependencies": [
+    "react",
+    "aura-glass@^5",
+    "@dnd-kit/core@^6.3.1"
+  ],
+  "description": "@dnd-kit/core kanban board (replaces recipe kanban-workspace); renders statically until the engine loads.",
+  "files": [
+    {
+      "content": "// registry/items/kanban — PLAT-360 (replaces recipe kanban-workspace).\n// @dnd-kit/core board, loaded lazily so the item renders (static) before the\n// consumer-installed engine resolves; drag activates once it does.\nimport { useEffect, useState } from 'react';\nimport { Badge, Card, Text } from 'aura-glass';\n\n/* Minimal surface of @dnd-kit/core used by the board. The dependency is\n   consumer-installed; types are duplicated here so the item typechecks\n   before it is installed. */\nexport interface DndCoreModule {\n  DndContext: React.ComponentType<{\n    sensors?: unknown; collisionDetection?: unknown;\n    onDragEnd?: (event: { active: { id: unknown }; over: { id: unknown } | null }) => void;\n    children?: React.ReactNode;\n  }>;\n  closestCorners: unknown;\n  PointerSensor: new (...args: unknown[]) => unknown;\n  useSensor: (sensor: unknown, options?: unknown) => unknown;\n  useSensors: (...sensors: unknown[]) => unknown;\n}\nconst DND_SPECIFIER = '@dnd-kit/core';\n\nexport interface KanbanCard {\n  id: string;\n  title: string;\n  labels?: readonly string[];\n  points?: number;\n}\nexport interface KanbanColumn {\n  id: string;\n  title: string;\n  cards: KanbanCard[];\n}\nexport interface KanbanBoardProps {\n  columns: KanbanColumn[];\n  onMove?: (cardId: string, from: string, to: string, index: number) => void;\n  /** Optional pre-loaded dnd-kit module (tests/doubles); lazy import otherwise. */\n  dnd?: DndCoreModule;\n}\n\nexport function KanbanBoard({ columns, onMove, dnd: injected }: KanbanBoardProps) {\n  const [dnd, setDnd] = useState<DndCoreModule | null>(injected ?? null);\n  useEffect(() => {\n    if (injected || dnd) return;\n    let live = true;\n    import(/* @vite-ignore */ DND_SPECIFIER).then((m) => { if (live) setDnd(m as DndCoreModule); }).catch(() => { /* static board */ });\n    return () => { live = false; };\n  }, [injected, dnd]);\n\n  const board = (\n    <div data-ag-part=\"columns\" className=\"grid gap-4 @md:grid-cols-3\">\n      {columns.map((col) => (\n        <Card.Root key={col.id} data-ag-part=\"column\" data-ag-column={col.id}>\n          <Card.Header>\n            <Card.Title>{col.title}</Card.Title>\n            <Badge>{col.cards.length}</Badge>\n          </Card.Header>\n          <Card.Body>\n            <div className=\"grid gap-2\">\n              {col.cards.map((card) => (\n                <Card.Root key={card.id} data-ag-part=\"card\" data-ag-card={card.id}>\n                  <Card.Body>\n                    <Text weight=\"medium\">{card.title}</Text>\n                    {card.labels?.length ? (\n                      <div className=\"grid grid-flow-col auto-cols-max gap-1\">\n                        {card.labels.map((l) => <Badge key={l}>{l}</Badge>)}\n                      </div>\n                    ) : null}\n                    {card.points != null ? <Text size=\"sm\" muted>{card.points} pts</Text> : null}\n                  </Card.Body>\n                </Card.Root>\n              ))}\n              {col.cards.length === 0 ? <Text muted size=\"sm\">No cards</Text> : null}\n            </div>\n          </Card.Body>\n        </Card.Root>\n      ))}\n    </div>\n  );\n\n  if (!dnd || !onMove) return board;\n  return <DndBoard dnd={dnd} columns={columns} onMove={onMove}>{board}</DndBoard>;\n}\n\nfunction DndBoard({ dnd, columns, onMove, children }: {\n  dnd: DndCoreModule;\n  columns: KanbanColumn[];\n  onMove: (cardId: string, from: string, to: string, index: number) => void;\n  children: React.ReactNode;\n}) {\n  const { DndContext, closestCorners, PointerSensor, useSensor, useSensors } = dnd;\n  const sensors = useSensors(useSensor(PointerSensor));\n  const locate = (cardId: string) => columns.find((c) => c.cards.some((x) => x.id === cardId));\n  return (\n    <DndContext\n      sensors={sensors}\n      collisionDetection={closestCorners}\n      onDragEnd={({ active, over }) => {\n        if (!over) return;\n        const from = locate(String(active.id));\n        const to = columns.find((c) => c.id === over.id) ?? locate(String(over.id));\n        if (!from || !to || !over) return;\n        const index = to.cards.findIndex((x) => x.id === over.id);\n        onMove(String(active.id), from.id, to.id, index < 0 ? to.cards.length : index);\n      }}\n    >\n      {children}\n    </DndContext>\n  );\n}\n",
+      "path": "index.tsx",
+      "type": "registry:item"
+    },
+    {
+      "content": "// fixtures.ts — deterministic kanban data (contract §3.3).\nimport type { KanbanBoardProps } from './index';\n\nexport const kanbanColumns: KanbanBoardProps['columns'] = [\n  {\n    id: 'todo', title: 'To do',\n    cards: [\n      { id: 't-1', title: 'Draft onboarding copy', labels: ['docs'], points: 2 },\n      { id: 't-2', title: 'Token audit for charts', labels: ['design'], points: 3 },\n    ],\n  },\n  {\n    id: 'doing', title: 'Doing',\n    cards: [\n      { id: 't-3', title: 'Settings block certification', labels: ['registry'], points: 5 },\n    ],\n  },\n  {\n    id: 'done', title: 'Done',\n    cards: [\n      { id: 't-4', title: 'Auth block flows', labels: ['registry'], points: 3 },\n      { id: 't-5', title: 'Schema validation', labels: ['build'], points: 1 },\n    ],\n  },\n];\n\nexport const kanbanProps: KanbanBoardProps = { columns: kanbanColumns };\n",
+      "path": "fixtures.ts",
+      "type": "registry:item"
+    }
+  ],
+  "meta": {
+    "auraglass": {
+      "certified": "63486a11beac864f9e9473b54bd98e15cdc8f4c5",
+      "client": true,
+      "components": [
+        "Badge",
+        "Card",
+        "Text"
+      ],
+      "ga": true,
+      "minVersion": "5.0.0",
+      "owner": "PLAT",
+      "replaces": [
+        "kanban-workspace"
+      ],
+      "surface": "item"
+    }
+  },
+  "name": "kanban",
+  "registryDependencies": [
+    "auraglass"
+  ],
+  "title": "Kanban board",
+  "type": "registry:item"
+}

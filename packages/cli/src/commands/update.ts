@@ -18,7 +18,7 @@ export async function updateCommand(args: string[], flags: Record<string, string
   const [name] = args;
   if (!name) throw usageError('update <name> expected');
   const registry = typeof flags.registry === 'string' ? flags.registry : undefined;
-  const item = await fetchItem(name, registry);
+  const item = await fetchItem(name, registry, { cwd });
   const version = String((item as { version?: string }).version ?? '0.0.0');
   const force = Boolean(flags.force);
 

@@ -42,6 +42,7 @@ async function fetchTree(
   order: RegistryItem[],
   done: Set<string>,
   chain: string[],
+  cwd: string,
 ): Promise<RegistryItem[]> {
   if (done.has(name)) return order;
   if (visiting.has(name)) {
@@ -50,9 +51,9 @@ async function fetchTree(
   }
   visiting.add(name);
   chain.push(name);
-  const item = await fetchItem(name, registry);
+  const item = await fetchItem(name, registry, { cwd });
   for (const dep of item.registryDependencies ?? []) {
-    await fetchTree(dep, registry, visiting, order, done, chain);
+    await fetchTree(dep, registry, visiting, order, done, chain, cwd);
   }
   chain.pop();
   visiting.delete(name);
@@ -252,7 +253,7 @@ export async function addCommand(args: string[], flags: Record<string, string | 
     return addSource(cwd, name, out, flags, componentsDir);
   }
 
-  const order = await fetchTree(name, registry, new Set(), [], new Set(), []);
+  const order = await fetchTree(name, registry, new Set(), [], new Set(), [], cwd);
 
   const planned: Array<{ path: string; content: string }> = [];
   const deps = new Set<string>();
@@ -335,7 +336,7 @@ async function addSource(
   }
   const registry = typeof flags.registry === 'string' ? flags.registry : undefined;
   const srcName = `aura-glass-src/${slug}`;
-  const item = await fetchItem(srcName, registry);
+  const item = await fetchItem(srcName, registry, { cwd });
   /* REQ-PLAT-87: ejectable = the flagship components + T2 core only. The
      item's meta.auraglass.tier/flagship decides when present, else the
      flagship+T2 slug list. Anything else exits 1 before any write. */

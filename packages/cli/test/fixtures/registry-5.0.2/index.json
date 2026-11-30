@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "homepage": "https://auraglass-48859d.gitlab.io/",
+  "items": [
+    "app-frame",
+    "auraglass",
+    "kanban"
+  ],
+  "name": "auraglass",
+  "sha": "63486a11beac864f9e9473b54bd98e15cdc8f4c5",
+  "version": "5.0.2"
+}

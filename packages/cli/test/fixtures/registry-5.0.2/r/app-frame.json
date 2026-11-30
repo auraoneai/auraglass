@@ -1,0 +1,42 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "dependencies": [
+    "react"
+  ],
+  "description": "The GA application frame — AppShell with sidebar navigation, top bar, status bar and a docked inspector.",
+  "files": [
+    {
+      "content": "/* app-frame (SURF-102, SC-32): the GA application block — AppShell composed\n   with sidebar navigation, top bar, status bar and a docked inspector.\n   Server-renderable; the drawer/toggle islands light up on hydration. */\nimport * as React from 'react';\nimport {\n  AppShell,\n  Sidebar,\n  TopBar,\n  StatusBar,\n  Inspector,\n} from 'aura-glass/app-shell';\nimport { APP_NAV, APP_TITLE, STATUS_TEXT } from './fixtures';\n\nexport function AppFrame({ children }: { children?: React.ReactNode }) {\n  return (\n    <AppShell.Root>\n      <TopBar.Root>\n        <TopBar.Leading>\n          <AppShell.SidebarToggle />\n          <strong>{APP_TITLE}</strong>\n        </TopBar.Leading>\n        <TopBar.Trailing>\n          <AppShell.InspectorToggle />\n        </TopBar.Trailing>\n      </TopBar.Root>\n      <Sidebar.Root labels={{ navigation: 'Primary' }}>\n        <Sidebar.Nav aria-label=\"Primary\">\n          {APP_NAV.map((item) => (\n            <Sidebar.Item key={item.id} href={item.href} current={item.id === 'overview'}>\n              {item.label}\n            </Sidebar.Item>\n          ))}\n        </Sidebar.Nav>\n      </Sidebar.Root>\n      <AppShell.Main>{children}</AppShell.Main>\n      <Inspector.Root aria-label=\"Details\">\n        <Inspector.Header title=\"Details\" />\n        <Inspector.Content>\n          <Inspector.Section title=\"Summary\" defaultOpen>\n            <p>Select a row to inspect it.</p>\n          </Inspector.Section>\n        </Inspector.Content>\n      </Inspector.Root>\n      <StatusBar.Root>{STATUS_TEXT}</StatusBar.Root>\n    </AppShell.Root>\n  );\n}\n",
+      "path": "index.tsx",
+      "type": "registry:block"
+    },
+    {
+      "content": "/* app-frame fixtures — deterministic values only. */\nexport const APP_NAV = [\n  { id: 'overview', href: '#overview', label: 'Overview' },\n  { id: 'reports', href: '#reports', label: 'Reports' },\n  { id: 'settings', href: '#settings', label: 'Settings' },\n] as const;\n\nexport const APP_TITLE = 'Acme Console';\nexport const STATUS_TEXT = 'Synced 2m ago';\n",
+      "path": "fixtures.ts",
+      "type": "registry:item"
+    }
+  ],
+  "meta": {
+    "auraglass": {
+      "certified": "63486a11beac864f9e9473b54bd98e15cdc8f4c5",
+      "client": false,
+      "components": [
+        "AppShell",
+        "Inspector",
+        "Sidebar",
+        "StatusBar",
+        "TopBar"
+      ],
+      "ga": true,
+      "minVersion": "5.0.0",
+      "owner": "SURF",
+      "surface": "block"
+    }
+  },
+  "name": "app-frame",
+  "registryDependencies": [
+    "auraglass"
+  ],
+  "title": "App frame",
+  "type": "registry:block"
+}

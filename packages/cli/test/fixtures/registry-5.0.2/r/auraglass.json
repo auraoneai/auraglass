@@ -1,0 +1,56 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "css": "@import \"aura-glass/styles.css\" layer(ag);",
+  "cssVars": {
+    "dark": {
+      "--background": "var(--ag-color-canvas, var(--ag-surface-fill))",
+      "--border": "var(--ag-surface-rim)",
+      "--foreground": "var(--ag-on-surface)",
+      "--muted": "var(--ag-on-surface-muted)",
+      "--primary": "var(--ag-surface-fill)",
+      "--primary-foreground": "var(--ag-on-surface)",
+      "--radius": "var(--ag-surface-radius)",
+      "--ring": "var(--ag-focus-outer)"
+    },
+    "light": {
+      "--background": "var(--ag-color-canvas, var(--ag-surface-fill))",
+      "--border": "var(--ag-surface-rim)",
+      "--foreground": "var(--ag-on-surface)",
+      "--muted": "var(--ag-on-surface-muted)",
+      "--primary": "var(--ag-surface-fill)",
+      "--primary-foreground": "var(--ag-on-surface)",
+      "--radius": "var(--ag-surface-radius)",
+      "--ring": "var(--ag-focus-outer)"
+    },
+    "theme": {
+      "radius": "var(--ag-surface-radius)"
+    }
+  },
+  "dependencies": [
+    "aura-glass@^5",
+    "clsx@^2.1.1"
+  ],
+  "description": "AuraGlass 5.0 design system base — package dependency, layer import and shadcn variable bridge generated from the token manifest.",
+  "files": [
+    {
+      "content": "import { clsx } from 'clsx';\n\n/**\n * Class-value join re-exported for registry blocks.\n * AuraGlass blocks compose class names only — appearance lives in the\n * material system, never in colour literals.\n */\nexport const cn = clsx;\n",
+      "path": "lib/auraglass.ts",
+      "target": "lib/auraglass.ts",
+      "type": "registry:item"
+    }
+  ],
+  "meta": {
+    "auraglass": {
+      "client": false,
+      "components": [],
+      "ga": true,
+      "minVersion": "5.0.0",
+      "owner": "PLAT",
+      "surface": "base"
+    }
+  },
+  "name": "auraglass",
+  "registryDependencies": [],
+  "title": "AuraGlass",
+  "type": "registry:base"
+}

@@ -9,6 +9,9 @@
      apps/docs/public/r/<name>.json              published items only
      apps/docs/public/r/v/<version>/<name>.json  immutable versioned copies
      packages/registry/r/*.json + index.json     aura-glass-registry data
+     <each of the three item dirs>/index.json    the index `aura-glass-cli list`
+                                                 reads: {name, type, title,
+                                                 description} per published item
 
    Usage: node scripts/registry/build.mjs [--sha <sha>] [--version <v>]
           [--ga-tag v5.x.y] [--root <dir>] [--manifest <path>]
@@ -84,6 +87,19 @@ export function validate(schema, value, path = '$') {
     value.forEach((v, i) => errs.push(...validate(schema.items, v, `${path}[${i}]`)));
   }
   return errs;
+}
+
+/** File name of the index written beside the published items; an item may not take it. */
+export const ITEMS_INDEX = 'index';
+
+/** The index beside the published items, in the shape `aura-glass-cli list`
+    reads: one `{name, type, title, description}` object per item, by name. */
+export function itemsIndex(published, { version, sha }) {
+  return {
+    $schema: SHADCN_SCHEMA.registry, name: 'auraglass', homepage: DOCS_BASE_URL, version, sha,
+    items: [...published].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+      .map(({ name, type, title, description }) => ({ name, type, ...(title === undefined ? {} : { title }), ...(description === undefined ? {} : { description }) })),
+  };
 }
 
 export function readItem(dir, id, relRoot) {
@@ -187,6 +203,7 @@ export function build({ root = ROOT_DEFAULT, sha = null, version = null, gaTag =
     const authored = { ...item, files: (item.files ?? []).map(({ content, ...rest }) => rest) };
     if (schema) errs.push(...validate(schema, authored, item.name));
     else errs.push(`${item.name}: schema file missing`);
+    if (item.name === ITEMS_INDEX) errs.push(`${item.name}: the name is reserved for r/${ITEMS_INDEX}.json`);
     const inlineErr = (item.files ?? []).filter((f) => f.content === null).map((f) => `${item.name}: file ${f.path} missing`);
     if (inlineErr.length) errs.push(...inlineErr);
     const size = Buffer.byteLength(emit(item), 'utf8');
@@ -218,6 +235,13 @@ export function build({ root = ROOT_DEFAULT, sha = null, version = null, gaTag =
     }
     if (existsSync(pkgDir) || published.length)
       w(join(REGISTRY_PACKAGE_DIR, 'index.json'), emit({ $schema: SHADCN_SCHEMA.registry, name: 'auraglass', homepage: DOCS_BASE_URL, version, sha, items: published.map((i) => i.name).sort() }));
+    /* The index beside the items, for `aura-glass-cli list`; the root index above stays as it is. */
+    if (published.length) {
+      const beside = emit(itemsIndex(published, { version, sha }));
+      w(join(REGISTRY_PUBLIC_DIR, `${ITEMS_INDEX}.json`), beside);
+      w(join(REGISTRY_PUBLIC_DIR, 'v', version, `${ITEMS_INDEX}.json`), beside);
+      w(join(REGISTRY_PACKAGE_DIR, 'r', `${ITEMS_INDEX}.json`), beside);
+    }
   }
   return { index, report, published: published.map((i) => i.name), errors };
 }

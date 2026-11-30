@@ -5,7 +5,7 @@ import { fetchItem, listItems } from '../registry/client.js';
 export async function listCommand(args: string[], flags: Record<string, string | boolean>): Promise<number> {
   const out = makeOut(flags);
   const registry = typeof flags.registry === 'string' ? flags.registry : undefined;
-  const items = await listItems(registry);
+  const items = await listItems(registry, { cwd: String(flags.cwd ?? process.cwd()) });
   const filter = args[0];
   const shown = filter ? items.filter((i) => i.name.includes(filter)) : items;
   if (out.json) printJson({ version: 1, items: shown });
@@ -18,7 +18,7 @@ export async function infoCommand(args: string[], flags: Record<string, string |
   const [name] = args;
   if (!name) throw usageError('info <name> expected');
   const registry = typeof flags.registry === 'string' ? flags.registry : undefined;
-  const item = await fetchItem(name, registry);
+  const item = await fetchItem(name, registry, { cwd: String(flags.cwd ?? process.cwd()) });
   if (out.json) {
     printJson(item);
   } else {

@@ -45,6 +45,36 @@ describe('registry build', () => {
     rmSync(root, { recursive: true });
   });
 
+  it('writes an index of item objects beside the items and keeps the names-only package index', () => {
+    const root = fixture({ blocks: { good: item('good', { meta: meta({ certified: SHA }), description: 'A good block' }), bad: item('bad') } });
+    const { errors } = build({ root, sha: SHA });
+    expect(errors).toEqual([]);
+    const read = (p: string) => JSON.parse(readFileSync(join(root, p), 'utf8'));
+    const beside = read('packages/registry/r/index.json');
+    // published items only, by name, in the shape `aura-glass-cli list` reads
+    expect(beside.items).toEqual([
+      { name: 'auraglass', type: 'registry:base', title: 'AuraGlass', description: expect.any(String) },
+      { name: 'good', type: 'registry:block', title: 'good', description: 'A good block' },
+    ]);
+    expect(beside).toMatchObject({ name: 'auraglass', version: '5.0.0-rc.1', sha: SHA });
+    // the same index is served by the docs site, latest and versioned
+    expect(read('apps/docs/public/r/index.json')).toEqual(beside);
+    expect(read('apps/docs/public/r/v/5.0.0-rc.1/index.json')).toEqual(beside);
+    // the existing root index of the package is unchanged: item names
+    expect(read('packages/registry/index.json').items).toEqual(['auraglass', 'good']);
+    // certified keeps its meaning: the sha, on the item, not in the index
+    expect(read('packages/registry/r/good.json').meta.auraglass.certified).toBe(SHA);
+    rmSync(root, { recursive: true });
+  });
+
+  it('refuses an item named index: that file name is the index beside the items', () => {
+    const root = fixture({ blocks: { index: item('index', { meta: meta({ certified: SHA }) }) } });
+    const { errors, published } = build({ root, sha: SHA });
+    expect(errors).toEqual(['index: the name is reserved for r/index.json']);
+    expect(published).toEqual(['auraglass']);
+    rmSync(root, { recursive: true });
+  });
+
   it('fails an invalid item with its schema errors', () => {
     const root = fixture({ blocks: { broken: { name: 'Broken Name', type: 'registry:block' } } });
     const { errors, report } = build({ root, sha: SHA });

@@ -53,10 +53,16 @@ export const PACKAGE_VERSION: string = (() => {
 /** Printed by the retired 4.x bin (`bin/aura-glass.cjs`) when invoked on 5.x. */
 export const MOVED_NOTICE = 'aura-glass CLI moved: use npx aura-glass-cli <command>';
 
-/** Docs host. $CI_PAGES_URL until OD-12 (auraglass.dev) clears. */
-export const DOCS_BASE_URL =
-  process.env.AURAGLASS_DOCS_BASE_URL ??
-  'https://chahal-foundation-group.gitlab.io/github-auraoneai/auraglass/';
+/** Built-in docs host. $CI_PAGES_URL until OD-12 (auraglass.dev) clears. */
+export const DEFAULT_DOCS_BASE_URL = 'https://chahal-foundation-group.gitlab.io/github-auraoneai/auraglass/';
+/** Docs host in use: AURAGLASS_DOCS_BASE_URL, else the built-in one. */
+export const DOCS_BASE_URL = process.env.AURAGLASS_DOCS_BASE_URL ?? DEFAULT_DOCS_BASE_URL;
+
+/** The registry data also ships on npm as this package (`r/<name>.json`). When
+ *  the built-in docs host refuses a registry request, the client reads that
+ *  public copy through this npm CDN (src/registry/client.ts). */
+export const REGISTRY_PACKAGE_NAME = 'aura-glass-registry';
+export const REGISTRY_CDN_BASE_URL = 'https://cdn.jsdelivr.net/npm/';
 
 export const BIN_NAME = 'auraglass';
 export const REGISTRY_INDEX = 'registry/registry.json';

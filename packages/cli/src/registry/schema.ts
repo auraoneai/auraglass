@@ -42,7 +42,18 @@ export function vendoredRegistryItemSchema(): Record<string, unknown> | null {
 export function validateVendoredRegistryItem(raw: unknown): string[] {
   const schema = vendoredRegistryItemSchema();
   if (!schema) return ['vendored schema/registry-item.json not found — cannot validate item'];
-  return validateSchema(schema, raw);
+  return validateSchema(schema, withoutStringCss(raw));
+}
+/** The registry build emits the base item's `css` as one CSS string
+ *  (`@import "aura-glass/styles.css" layer(ag);`, typed string in
+ *  registry/schema/registry-item.json); the vendored shadcn schema types `css`
+ *  as an object. No command reads `css`, so the string form is not validated
+ *  against the vendored schema. Any other non-object `css` still fails. */
+function withoutStringCss(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  if (typeof (raw as { css?: unknown }).css !== 'string') return raw;
+  const { css: _css, ...rest } = raw as Record<string, unknown>;
+  return rest;
 }
 
 export const registryFileSchema = z.object({
@@ -54,7 +65,9 @@ export const registryFileSchema = z.object({
 
 export const auraMetaSchema = z.object({
   minVersion: z.string().optional(),
-  certified: z.boolean().optional(),
+  /* The registry build writes the certifying commit sha (a string) or null
+     (registry/schema/registry-item.json); older fixtures carry a boolean. */
+  certified: z.union([z.boolean(), z.string(), z.null()]).optional(),
   sha: z.string().optional(),
   surface: z.string().optional(),
   client: z.boolean().optional(),

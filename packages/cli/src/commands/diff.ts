@@ -41,7 +41,7 @@ export async function diffCommand(args: string[], flags: Record<string, string |
   const [name] = args;
   if (!name) throw usageError('diff <name> expected');
   const registry = typeof flags.registry === 'string' ? flags.registry : undefined;
-  const item = await fetchItem(name, registry);
+  const item = await fetchItem(name, registry, { cwd });
   const version = String((item as { version?: string }).version ?? '0.0.0');
   const stamped = findStamped(cwd, name);
 

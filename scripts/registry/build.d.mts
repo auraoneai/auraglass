@@ -26,6 +26,12 @@ export interface BuildReport {
 export function stable<T>(value: T): T;
 export const emit: (value: unknown) => string;
 export function validate(schema: unknown, value: unknown, path?: string): string[];
+/** File name (without .json) of the index written beside the published items. */
+export const ITEMS_INDEX: 'index';
+export function itemsIndex(published: RegistryItemJson[], stamp: { version: string | null; sha: string | null }): {
+  $schema: string; name: string; homepage: string; version: string | null; sha: string | null;
+  items: Array<{ name: string; type: string; title?: string; description?: string }>;
+};
 export function readItem(dir: string, id: string, relRoot: string): { id: string; dir: string; file: string; item: RegistryItemJson; files: RegistryItemJson[] };
 export function generateBaseTheme(manifestPath?: string | null, options?: { tailwind4?: boolean }): { cssVars: Record<string, Record<string, string>>; css: string; missingCssVars: string[] };
 export function build(options?: { root?: string; sha?: string | null; version?: string | null; gaTag?: string | null; manifest?: string | null; write?: boolean; tailwind4?: boolean; candidate?: boolean; certification?: string | Record<string, unknown> | null }): {
