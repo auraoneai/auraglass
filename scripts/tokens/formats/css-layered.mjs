@@ -256,6 +256,23 @@ export async function emitTokensCss(cells, axisDefs, records, resolved, opts = {
     }
   };
   for (const p of presetSets) noteDecls(ind(p.main), p.sel);
+  // The default scheme gets its own attribute block, like the default density:
+  // without `color-scheme: light` a [data-ag-scheme="light"] scope inside a dark
+  // document (or the root under a dark OS) keeps the inherited dark scheme, so
+  // every light-dark() value in it still resolves dark. The block also resets
+  // each var a non-default scheme block re-declares (the shadows) to its default.
+  const schemeDef = axisDefs.scheme;
+  const schemeDefaultSel = schemeDef ? `[data-ag-scheme="${schemeDef.default}"]` : null;
+  const schemeReset = [];                // default decls of the vars a non-default scheme block re-declares
+  for (const value of schemeDef?.values ?? []) {
+    if (value === schemeDef.default) continue;
+    for (const d of axisBlocks.get(`scheme=${value}`) ?? []) {
+      const cssVar = d.match(/^\s*(--_?ag-[a-z0-9-]+):/i)?.[1];
+      const reset = cssVar && baseDecl.get(cssVar);
+      if (!reset) die(`mode scheme=${schemeDef.default}: ${cssVar ?? d.trim()} has no default declaration to re-declare`);
+      if (!schemeReset.includes(reset)) schemeReset.push(reset);
+    }
+  }
   for (const axis of AXIS_ORDER) {
     if (axis === 'preset') continue;
     const def = axisDefs[axis];
@@ -266,6 +283,11 @@ export async function emitTokensCss(cells, axisDefs, records, resolved, opts = {
         // subtree must reset the factor and the scaled spaces back to regular.
         if (axis === 'density')
           parts.push('', `  [data-ag-density="${axisValue}"] {`, `    --_ag-density: ${densityFactor.get(axisValue)};`, ...densityDecls(axisValue), '  }');
+        if (axis === 'scheme') {
+          const decls = [`    color-scheme: ${axisValue};`, ...schemeReset];
+          noteDecls(decls, schemeDefaultSel);
+          parts.push('', `  ${schemeDefaultSel} {`, ...decls, '  }');
+        }
         continue;
       }
       const decls = [...(axisBlocks.get(`${axis}=${axisValue}`) ?? [])];
@@ -303,6 +325,9 @@ export async function emitTokensCss(cells, axisDefs, records, resolved, opts = {
   parts.push(
     '@supports not (color: light-dark(#000, #fff)) {',
     '  :root {', ...lightFallback, '  }',
+    // a nested default-scheme scope inside a dark one: custom properties inherit
+    // their computed value, so the light values are re-declared on the scope
+    ...(schemeDefaultSel ? [`  ${schemeDefaultSel} {`, ...lightFallback.map((d) => d.slice(2)), '  }'] : []),
     '  [data-ag-scheme="dark"] {', '    color-scheme: dark;', ...darkFallback.map((d) => d.slice(2)), '  }',
     '  @media (prefers-color-scheme: dark) {',
     '    :root:not([data-ag-scheme]) {', '      color-scheme: dark;', ...darkFallback, '    }',
@@ -333,6 +358,10 @@ export async function emitTokensCss(cells, axisDefs, records, resolved, opts = {
   const DARK_MEDIA = '@media (prefers-color-scheme: dark)';
   const schemeDark = srgbDecls(base.filter(hasLightDark), 'dark');
   const supports = ['@supports not (color: oklch(0 0 0)) {', ...fb(':root', srgbDecls(base, 'light'))];
+  // default-scheme scope mirror: ahead of the presets, so a same-element
+  // [data-ag-theme] block (equal specificity) still wins the tie
+  if (schemeDefaultSel)
+    supports.push(...fb(schemeDefaultSel, [...srgbDecls(base.filter(hasLightDark), schemeDef.default), ...srgbDecls(schemeReset, schemeDef.default)]));
   // preset mirrors in main-layer order (right after :root): light main, then dark sides
   for (const p of presetSets) {
     const pDark = srgbDecls(ind(p.main).filter(hasLightDark), 'dark');
@@ -416,6 +445,7 @@ export async function emitTokensCss(cells, axisDefs, records, resolved, opts = {
     noteDecls(shDark, `${shSel}${DARK}`);
     noteDecls(shDark, `${shSel}:not([data-ag-scheme])`);
   }
+  if (schemeDefaultSel) noteDecls(lightFallback, schemeDefaultSel);
   noteDecls(darkFallback, '[data-ag-scheme="dark"]');
   noteDecls(darkFallback, ':root:not([data-ag-scheme])');
   if (forced.size) {
