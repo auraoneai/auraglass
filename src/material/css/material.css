@@ -152,14 +152,22 @@
     pointer-events: none;
     /* sheen/rim bound to --_ag-optics with the ::before depth cross-fade */
     opacity: calc(var(--_ag-surface-alpha) * var(--_ag-optics));
-    /* rim band via mask-composite: visible only inside the padding ring */
+    /* rim band via mask compositing: visible only inside the padding ring.
+       The operator sits inside the standard `mask` shorthand, declared after
+       the -webkit- pair. LightningCSS (Turbopack/Next, Vite) moves a separate
+       `mask-composite` in front of the shorthands and, with the standard
+       shorthand first, drops the standard longhand: the shorthand then reset
+       the composite to `add` and the rim gradient covered the whole surface.
+       The trailing longhand repeats the operator for an engine that rejects
+       it inside the shorthand; one without unprefixed masks keeps the
+       -webkit- pair. */
     padding: var(--_ag-rim-width);
     background: conic-gradient(from var(--ag-light-angle),
       var(--_ag-rim-light), var(--_ag-rim-shade), var(--_ag-rim-light));
-    mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
-    mask-composite: exclude;
     -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
     -webkit-mask-composite: xor;
+    mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0) exclude;
+    mask-composite: exclude;
     /* inset depth (press state): 1px of offset per unit of --_ag-press over
        a 2px soft edge, in the scrim ink */
     --_ag-press-inset: 0 calc(var(--_ag-press) * 1px) 2px;
